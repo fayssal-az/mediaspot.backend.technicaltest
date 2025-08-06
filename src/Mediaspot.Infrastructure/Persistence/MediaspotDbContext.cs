@@ -1,6 +1,8 @@
 ﻿using Mediaspot.Domain.Assets;
 using Mediaspot.Domain.Assets.ValueObjects;
+using Mediaspot.Domain.Title;
 using Mediaspot.Domain.Transcoding;
+using Mediaspot.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
 namespace Mediaspot.Infrastructure.Persistence;
@@ -9,6 +11,7 @@ public sealed class MediaspotDbContext(DbContextOptions<MediaspotDbContext> opti
 {
     public DbSet<Asset> Assets => Set<Asset>();
     public DbSet<TranscodeJob> TranscodeJobs => Set<TranscodeJob>();
+    public DbSet<Title> Titles => Set<Title>(); // Add this line
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -54,6 +57,34 @@ public sealed class MediaspotDbContext(DbContextOptions<MediaspotDbContext> opti
             b.Property(j => j.Preset).IsRequired();
             b.Property(j => j.Status);
             b.HasIndex(j => new { j.AssetId, j.Status });
+        });
+
+        // Title entity configuration
+        modelBuilder.Entity<Title>(entity =>
+        {
+            entity.HasKey(t => t.Id);
+
+            entity.Property(t => t.Name)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(t => t.Description)
+                .HasMaxLength(1000);
+
+            entity.Property(t => t.ReleaseDate)
+                .IsRequired();
+
+            // Configure TitleType value object
+            entity.Property(t => t.Type)
+                .HasConversion(
+                    titleType => titleType.Value,
+                    value => TitleType.FromString(value))
+                .HasMaxLength(50)
+                .IsRequired();
+
+            // Unique constraint on Name
+            entity.HasIndex(t => t.Name)
+                .IsUnique();
         });
     }
 }

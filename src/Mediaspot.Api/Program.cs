@@ -4,9 +4,14 @@ using Mediaspot.Application.Assets.Commands.Create;
 using Mediaspot.Application.Assets.Commands.RegisterMediaFile;
 using Mediaspot.Application.Assets.Commands.UpdateMetadata;
 using Mediaspot.Application.Assets.Queries.GetById;
+using Mediaspot.Application.Commands.CreateTitle;
+using Mediaspot.Application.Commands.UpdateTitle;
+using Mediaspot.Application.Queries.GetTitle;
+using Mediaspot.Application.Queries.GetTitles;
 using Mediaspot.Infrastructure;
 using Mediaspot.Infrastructure.Persistence;
 using MediatR;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -66,5 +71,114 @@ app.MapPost("/assets/{id:guid}/archive", async (Guid id, ISender sender) =>
     })
     .WithName("PostArchiveAsset")
     .WithOpenApi();
+
+// Title endpoints
+app.MapPost("api/titles", async ([FromBody] CreateTitleRequest request, ISender sender) =>
+{
+    try
+    {
+        var command = new CreateTitleCommand(
+            request.Name,
+            request.Description,
+            request.ReleaseDate,
+            request.Type
+        );
+
+        var titleId = await sender.Send(command);
+
+        return Results.Created($"api/titles/{titleId}", new { Id = titleId });
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { Error = ex.Message });
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.Conflict(new { Error = ex.Message });
+    }
+})
+.WithName("CreateTitle")
+.WithTags("Titles")
+.WithSummary("Create a new title")
+.WithOpenApi();
+
+app.MapPut("api/titles/{id:guid}", async (Guid id, [FromBody] UpdateTitleRequest request, ISender sender) =>
+{
+    try
+    {
+        var command = new UpdateTitleCommand(
+            id,
+            request.Name,
+            request.Description,
+            request.ReleaseDate,
+            request.Type
+        );
+
+        await sender.Send(command);
+
+        return Results.NoContent();
+    }
+    catch (KeyNotFoundException ex)
+    {
+        return Results.NotFound(new { Error = ex.Message });
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { Error = ex.Message });
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.Conflict(new { Error = ex.Message });
+    }
+})
+.WithName("UpdateTitle")
+.WithTags("Titles")
+.WithSummary("Update an existing title")
+.WithOpenApi();
+
+app.MapGet("api/titles/{id:guid}", async (Guid id, ISender sender) =>
+{
+    var query = new GetTitleQuery(id);
+    var title = await sender.Send(query);
+
+    if (title is null)
+    {
+        return Results.NotFound(new { Error = $"Title with ID {id} was not found." });
+    }
+
+    var response = new TitleResponse(
+        title.Id,
+        title.Name,
+        title.Description,
+        title.ReleaseDate,
+        title.Type.Value
+    );
+
+    return Results.Ok(response);
+})
+.WithName("GetTitle")
+.WithTags("Titles")
+.WithSummary("Get a title by ID")
+.WithOpenApi();
+
+app.MapGet("api/titles", async (ISender sender) =>
+{
+    var query = new GetTitlesQuery();
+    var titles = await sender.Send(query);
+
+    var response = titles.Select(title => new TitleResponse(
+        title.Id,
+        title.Name,
+        title.Description,
+        title.ReleaseDate,
+        title.Type.Value
+    )).ToList();
+
+    return Results.Ok(response);
+})
+.WithName("GetTitles")
+.WithTags("Titles")
+.WithSummary("Get all titles")
+.WithOpenApi();
 
 app.Run();
