@@ -56,7 +56,7 @@ app.MapPost("/assets/{id:guid}/files", async (Guid id, string path, double durat
     .WithName("PostRegisterMediaFile")
     .WithOpenApi();
 
-app.MapPut("/assets/{id:guid}/metadata", async (Guid id, UpdateMetadataDto dto, ISender sender) =>
+app.MapPut("/assets/{id:guid}/metadata", async (Guid id, UpdateMetadataRequest dto, ISender sender) =>
     {
         await sender.Send(new UpdateMetadataCommand(id, dto.Title, dto.Description, dto.Language));
         return Results.NoContent();
