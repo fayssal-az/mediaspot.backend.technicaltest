@@ -3,6 +3,8 @@ using Mediaspot.Application.Common;
 using Mediaspot.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using FluentValidation;
+using MediatR;
 
 namespace Mediaspot.Infrastructure;
 

@@ -56,10 +56,6 @@ This repository is part of the Mediaspot technical test process. The goal is to 
   - Implement related business rules (e.g., a Title must have a unique name).
   - Expose API endpoints to create, update, retrieve, and list Titles.
 
-  Questions :
-
-  - How do we adda Title Type? Do we have to rebuild the system or should allow adding a Title Type on the fly? Or should we store them in a DB?
-
 - **Middle:**
 
   - Extend the `Transcode Job` domain model following DDD and event-driven recommendations.

@@ -17,8 +17,16 @@ public sealed class MediaspotDbContext(DbContextOptions<MediaspotDbContext> opti
     {
         modelBuilder.Entity<Asset>(b =>
         {
+            // Configure TPH (Table-Per-Hierarchy) inheritance
+            b.HasDiscriminator<string>("AssetType")
+                .HasValue<VideoAsset>("Video")
+                .HasValue<AudioAsset>("Audio");
+
             b.HasKey(a => a.Id);
             b.Property(a => a.ExternalId).IsRequired();
+            b.Property(a => a.Duration).IsRequired();
+            b.Property(a => a.UpdatedAt).IsRequired();
+
             b.OwnsOne(a => a.Metadata, m =>
             {
                 m.Property(x => x.Title).IsRequired();
@@ -49,6 +57,22 @@ public sealed class MediaspotDbContext(DbContextOptions<MediaspotDbContext> opti
 
             b.Property<bool>("Archived").HasField("<Archived>k__BackingField");
             b.HasIndex(a => a.ExternalId).IsUnique();
+        });
+
+        // Configure VideoAsset specific properties
+        modelBuilder.Entity<VideoAsset>(b =>
+        {
+            b.Property(v => v.Resolution).IsRequired().HasMaxLength(20);
+            b.Property(v => v.FrameRate).HasPrecision(5, 2);
+            b.Property(v => v.Codec).IsRequired().HasMaxLength(50);
+        });
+
+        // Configure AudioAsset specific properties  
+        modelBuilder.Entity<AudioAsset>(b =>
+        {
+            b.Property(a => a.Bitrate).IsRequired();
+            b.Property(a => a.SampleRate).IsRequired();
+            b.Property(a => a.Channels).IsRequired().HasMaxLength(20);
         });
 
         modelBuilder.Entity<TranscodeJob>(b =>

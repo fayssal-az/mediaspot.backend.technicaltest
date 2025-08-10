@@ -2,6 +2,8 @@ using Mediaspot.Api.DTOs;
 using Mediaspot.Application;
 using Mediaspot.Application.Assets.Commands.Archive;
 using Mediaspot.Application.Assets.Commands.Create;
+using Mediaspot.Application.Assets.Commands.CreateAudio;
+using Mediaspot.Application.Assets.Commands.CreateVideo;
 using Mediaspot.Application.Assets.Commands.RegisterMediaFile;
 using Mediaspot.Application.Assets.Commands.UpdateMetadata;
 using Mediaspot.Application.Assets.Queries.GetById;
@@ -50,35 +52,72 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.MapGet("/assets/{id:guid}", async (Guid assetId, ISender sender) =>
+app.MapGet("/assets/{id:guid}", async (Guid id, ISender sender) =>
     {
-        var requestedAsset = await sender.Send(new GetAssetByIdQuery(assetId));
+        var requestedAsset = await sender.Send(new GetAssetByIdQuery(id));
         return Results.Ok(requestedAsset);
     })
     .WithName("GetAssetById")
     .WithOpenApi();
 
-app.MapPost("/assets", async (CreateAssetCommand createAssetCmd, ISender sender) =>
-    Results.Created("/assets", new { id = await sender.Send(createAssetCmd) }))
-    .WithName("PostCreateAsset")
-    .WithOpenApi();
+app.MapPost("/assets/video", async (CreateVideoAssetRequest request, ISender sender) =>
+{
+    var command = new CreateVideoAssetCommand(
+        request.ExternalId,
+        request.Title,
+        request.Description,
+        request.Language,
+        request.DurationInSeconds,
+        request.FilePath,
+        request.FileSizeInBytes,
+        request.VideoCodec,
+        request.Resolution,
+        request.FrameRate
+    );
 
-app.MapPost("/assets/{id:guid}/files", async (Guid assetId, string mediaFilePath, double mediaDurationSeconds, ISender sender)
-        => Results.Ok(new { mediaFileId = await sender.Send(new RegisterMediaFileCommand(assetId, mediaFilePath, mediaDurationSeconds)) }))
+    var assetId = await sender.Send(command);
+    return Results.Created($"/assets/{assetId}", new { Id = assetId });
+})
+.WithName("CreateVideoAsset")
+.WithOpenApi();
+
+app.MapPost("/assets/audio", async (CreateAudioAssetRequest request, ISender sender) =>
+{
+    var command = new CreateAudioAssetCommand(
+        request.ExternalId,
+        request.Title,
+        request.Description,
+        request.Language,
+        request.DurationInSeconds,
+        request.FilePath,
+        request.FileSizeInBytes,
+        request.Bitrate,
+        request.SampleRate,
+        request.Channels
+    );
+
+    var assetId = await sender.Send(command);
+    return Results.Created($"/assets/{assetId}", new { Id = assetId });
+})
+.WithName("CreateAudioAsset")
+.WithOpenApi();
+
+app.MapPost("/assets/{id:guid}/files", async (Guid id, string path, double durationSeconds, ISender sender)
+        => Results.Ok(new { mediaFileId = await sender.Send(new RegisterMediaFileCommand(id, path, durationSeconds)) }))
     .WithName("PostRegisterMediaFile")
     .WithOpenApi();
 
-app.MapPut("/assets/{id:guid}/metadata", async (Guid assetId, UpdateMetadataRequest metadataDto, ISender sender) =>
+app.MapPut("/assets/{id:guid}/metadata", async (Guid id, UpdateMetadataRequest metadataDto, ISender sender) =>
     {
-        await sender.Send(new UpdateMetadataCommand(assetId, metadataDto.Title, metadataDto.Description, metadataDto.Language));
+        await sender.Send(new UpdateMetadataCommand(id, metadataDto.Title, metadataDto.Description, metadataDto.Language));
         return Results.NoContent();
     })
     .WithName("PutUpdateMetadata")
     .WithOpenApi();
 
-app.MapPost("/assets/{id:guid}/archive", async (Guid assetId, ISender sender) =>
+app.MapPost("/assets/{id:guid}/archive", async (Guid id, ISender sender) =>
     {
-        await sender.Send(new ArchiveAssetCommand(assetId));
+        await sender.Send(new ArchiveAssetCommand(id));
         return Results.NoContent();
     })
     .WithName("PostArchiveAsset")

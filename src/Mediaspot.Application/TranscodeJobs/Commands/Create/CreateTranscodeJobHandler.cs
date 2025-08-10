@@ -16,8 +16,8 @@ public sealed class CreateTranscodeJobHandler(
         if (asset is null)
             throw new KeyNotFoundException($"Asset with ID {request.AssetId} was not found");
 
-        // Create transcode job
-        var transcodeJob = new TranscodeJob(request.AssetId, request.MediaFileId, request.Preset);
+        // Create transcode job using factory
+        var transcodeJob = TranscodeJobFactory.CreateForAsset(asset, request.MediaFileId, request.Preset);
 
         await transcodeJobRepository.AddAsync(transcodeJob, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);

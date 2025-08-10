@@ -1,42 +1,778 @@
 @Mediaspot_Api_HostAddress = https://localhost:7064
 
-### Create Asset
-POST {{Mediaspot_Api_HostAddress}}/assets
+# =============================================================================
+# COMPREHENSIVE API TESTS FOR MEDIASPOT BACKEND
+# =============================================================================
+# This file contains comprehensive tests for all endpoints including:
+# - Success scenarios
+# - Edge cases
+# - Exception handling
+# - Data validation
+# =============================================================================
+
+# =============================================================================
+# VARIABLES FOR TEST DATA
+# =============================================================================
+@validVideoAssetId = {{CreateVideoAssetSuccess.response.body.$.id}}
+@validAudioAssetId = {{CreateAudioAssetSuccess.response.body.$.id}}
+@validTitleId = {{CreateTitleSuccess.response.body.$.id}}
+@validTranscodeJobId = {{CreateTranscodeJobSuccess.response.body.$.id}}
+@validMediaFileId = {{RegisterMediaFileSuccess.response.body.$.mediaFileId}}
+
+# Static test IDs for negative testing
+@nonExistentAssetId = 00000000-0000-0000-0000-000000000000
+@nonExistentTitleId = 11111111-1111-1111-1111-111111111111
+@nonExistentJobId = 22222222-2222-2222-2222-222222222222
+@invalidGuid = not-a-valid-guid
+
+# =============================================================================
+# VIDEO ASSET ENDPOINTS
+# =============================================================================
+
+### ✅ Create Video Asset - Success Case - OK
+# @name CreateVideoAssetSuccess
+POST {{Mediaspot_Api_HostAddress}}/assets/video
 Content-Type: application/json
-Accept: application/json
 
 {
-  "externalId": "123456",
-  "title": "Sample Asset",
-  "description": "A test asset",
+  "externalId": "VIDEO_004",
+  "title": "Sample Video Asset",
+  "description": "A comprehensive test video asset",
+  "language": "en",
+  "durationInSeconds": 120.5,
+  "filePath": "/media/videos/sample.mp4",
+  "fileSizeInBytes": 104857600,
+  "videoCodec": "H.264",
+  "resolution": "1920x1080",
+  "frameRate": 29.97
+}
+
+### ❌ Create Video Asset - Duplicate External ID (should fail) - OK
+# @name CreateVideoAssetDuplicate
+POST {{Mediaspot_Api_HostAddress}}/assets/video
+Content-Type: application/json
+
+{
+  "externalId": "VIDEO_001",
+  "title": "Duplicate Video Asset",
+  "description": "This should fail due to duplicate external ID",
+  "language": "en",
+  "durationInSeconds": 60.0,
+  "filePath": "/media/videos/duplicate.mp4",
+  "fileSizeInBytes": 52428800,
+  "videoCodec": "H.264",
+  "resolution": "1280x720",
+  "frameRate": 30.0
+}
+
+### ❌ Create Video Asset - Invalid Data (empty title) - OK
+# @name CreateVideoAssetInvalidTitle
+POST {{Mediaspot_Api_HostAddress}}/assets/video
+Content-Type: application/json
+
+{
+  "externalId": "VIDEO_INVALID_001",
+  "title": "",
+  "description": "Video with empty title",
+  "language": "en",
+  "durationInSeconds": 60.0,
+  "filePath": "/media/videos/invalid.mp4",
+  "fileSizeInBytes": 52428800,
+  "videoCodec": "H.264",
+  "resolution": "1280x720",
+  "frameRate": 30.0
+}
+
+### ❌ Create Video Asset - Invalid Data (negative duration) - OK
+# @name CreateVideoAssetNegativeDuration
+POST {{Mediaspot_Api_HostAddress}}/assets/video
+Content-Type: application/json
+
+{
+  "externalId": "VIDEO_INVALID_002",
+  "title": "Video with negative duration",
+  "description": "This should fail",
+  "language": "en",
+  "durationInSeconds": -10.0,
+  "filePath": "/media/videos/invalid.mp4",
+  "fileSizeInBytes": 52428800,
+  "videoCodec": "H.264",
+  "resolution": "1280x720",
+  "frameRate": 30.0
+}
+
+### ❌ Create Video Asset - Malformed JSON - OK
+# @name CreateVideoAssetMalformedJson
+POST {{Mediaspot_Api_HostAddress}}/assets/video
+Content-Type: application/json
+
+{
+  "externalId": "VIDEO_MALFORMED",
+  "title": "Malformed JSON Test"
+  // Missing comma and closing brace
+}
+
+# =============================================================================
+# AUDIO ASSET ENDPOINTS  
+# =============================================================================
+
+### ✅ Create Audio Asset - Success Case - OK
+# @name CreateAudioAssetSuccess
+POST {{Mediaspot_Api_HostAddress}}/assets/audio
+Content-Type: application/json
+
+{
+  "externalId": "AUDIO_001",
+  "title": "Sample Audio Asset",
+  "description": "A comprehensive test audio asset",
+  "language": "en",
+  "durationInSeconds": 180.0,
+  "filePath": "/media/audio/sample.mp3",
+  "fileSizeInBytes": 7340032,
+  "bitrate": 320,
+  "sampleRate": 44100,
+  "channels": "stereo"
+}
+
+### ❌ Create Audio Asset - Duplicate External ID - OK
+# @name CreateAudioAssetDuplicate
+POST {{Mediaspot_Api_HostAddress}}/assets/audio
+Content-Type: application/json
+
+{
+  "externalId": "AUDIO_001",
+  "title": "Duplicate Audio Asset",
+  "description": "This should fail",
+  "language": "en",
+  "durationInSeconds": 120.0,
+  "filePath": "/media/audio/duplicate.mp3",
+  "fileSizeInBytes": 4096000,
+  "bitrate": 128,
+  "sampleRate": 44100,
+  "channels": "mono"
+}
+
+### ❌ Create Audio Asset - Invalid Data (zero bitrate) - OK
+# @name CreateAudioAssetInvalidBitrate
+POST {{Mediaspot_Api_HostAddress}}/assets/audio
+Content-Type: application/json
+
+{
+  "externalId": "AUDIO_INVALID_001",
+  "title": "Audio with invalid bitrate",
+  "description": "This should fail",
+  "language": "en",
+  "durationInSeconds": 120.0,
+  "filePath": "/media/audio/invalid.mp3",
+  "fileSizeInBytes": 4096000,
+  "bitrate": 0,
+  "sampleRate": 44100,
+  "channels": "stereo"
+}
+
+# =============================================================================
+# ASSET OPERATIONS
+# =============================================================================
+
+### ✅ Get Video Asset by ID - Success - OK
+# @name GetVideoAssetSuccess
+GET {{Mediaspot_Api_HostAddress}}/assets/{{validVideoAssetId}}
+
+### ✅ Get Audio Asset by ID - Success - OK
+# @name GetAudioAssetSuccess
+GET {{Mediaspot_Api_HostAddress}}/assets/{{validAudioAssetId}}
+
+### ❌ Get Asset by ID - Non-existent Asset - OK mais 500 au lieu de 404
+# @name GetAssetNotFound
+GET {{Mediaspot_Api_HostAddress}}/assets/{{nonExistentAssetId}}
+
+### ❌ Get Asset by ID - Invalid GUID format - OK
+# @name GetAssetInvalidGuid
+GET {{Mediaspot_Api_HostAddress}}/assets/{{invalidGuid}}
+
+### ✅ Register Media File - Success - OK
+# @name RegisterMediaFileSuccess
+POST {{Mediaspot_Api_HostAddress}}/assets/{{validVideoAssetId}}/files?path=/media/processed/video_720p.mp4&durationSeconds=120.5
+Accept: application/json
+
+### ❌ Register Media File - Non-existent Asset - OK
+# @name RegisterMediaFileAssetNotFound
+POST {{Mediaspot_Api_HostAddress}}/assets/{{nonExistentAssetId}}/files?path=/media/test.mp4&durationSeconds=60.0
+Accept: application/json
+
+### ❌ Register Media File - Invalid Duration - KO
+# @name RegisterMediaFileInvalidDuration
+POST {{Mediaspot_Api_HostAddress}}/assets/{{validVideoAssetId}}/files?path=/media/test.mp4&durationSeconds=-5.0
+Accept: application/json
+
+### ❌ Register Media File - Missing Path Parameter - OK
+# @name RegisterMediaFileMissingPath
+POST {{Mediaspot_Api_HostAddress}}/assets/{{validVideoAssetId}}/files?durationSeconds=60.0
+Accept: application/json
+
+### ✅ Update Asset Metadata - Success - OK
+# @name UpdateMetadataSuccess
+PUT {{Mediaspot_Api_HostAddress}}/assets/{{validVideoAssetId}}/metadata
+Content-Type: application/json
+
+{
+  "title": "Updated Video Title",
+  "description": "Updated comprehensive description",
+  "language": "es"
+}
+
+### ❌ Update Asset Metadata - Non-existent Asset - OK
+# @name UpdateMetadataAssetNotFound
+PUT {{Mediaspot_Api_HostAddress}}/assets/{{nonExistentAssetId}}/metadata
+Content-Type: application/json
+
+{
+  "title": "This Will Fail",
+  "description": "Asset does not exist",
   "language": "en"
 }
 
-###
-
-@assetId = 3e66a1a6-a924-4b82-a65f-d11e2399e44b
-
-GET {{Mediaspot_Api_HostAddress}}/assets/{{assetId}}
-
-### Register Media File
-
-POST {{Mediaspot_Api_HostAddress}}/assets/{{assetId}}/files?path=media/file/path.mp4&durationSeconds=120.5
-Accept: application/json
-###
-
-### Update Asset Metadata
-PUT {{Mediaspot_Api_HostAddress}}/assets/{{assetId}}/metadata
+### ❌ Update Asset Metadata - Empty Title - OK
+# @name UpdateMetadataEmptyTitle
+PUT {{Mediaspot_Api_HostAddress}}/assets/{{validVideoAssetId}}/metadata
 Content-Type: application/json
 
 {
-  "title": "Updated Title",
-  "description": "Updated description",
+  "title": "",
+  "description": "Empty title should fail",
   "language": "en"
 }
 
-###
+### ❌ Update Asset Metadata - Invalid JSON - OK
+# @name UpdateMetadataInvalidJson
+PUT {{Mediaspot_Api_HostAddress}}/assets/{{validVideoAssetId}}/metadata
+Content-Type: application/json
 
-### Archive Asset
-POST {{Mediaspot_Api_HostAddress}}/assets/{{assetId}}/archive
+{
+  "title": "Invalid JSON Test",
+  "description": "Missing closing brace"
+
+### ✅ Archive Asset - Success (no active jobs)
+# @name ArchiveAssetSuccess
+POST {{Mediaspot_Api_HostAddress}}/assets/{{validAudioAssetId}}/archive
+}
+
+
+### ❌ Archive Asset - Non-existent Asset - OK
+# @name ArchiveAssetNotFound
+POST {{Mediaspot_Api_HostAddress}}/assets/{{nonExistentAssetId}}/archive
+
+# =============================================================================
+# TITLE ENDPOINTS
+# =============================================================================
+
+### ✅ Create Title - Success Case - OK
+# @name CreateTitleSuccess
+POST {{Mediaspot_Api_HostAddress}}/api/titles
+Content-Type: application/json
+
+{
+  "name": "The Sample Movie",
+  "description": "A comprehensive test movie title",
+  "releaseDate": "2024-12-25T00:00:00Z",
+  "type": "Movie"
+}
+
+### ❌ Create Title - Duplicate Name (should fail based on business rules) - OK (les erreurs doivent toutes être de ce type)
+# @name CreateTitleDuplicate
+POST {{Mediaspot_Api_HostAddress}}/api/titles
+Content-Type: application/json
+
+{
+  "name": "The Sample Movie",
+  "description": "Duplicate title test",
+  "releaseDate": "2025-01-01T00:00:00Z",
+  "type": "Movie"
+}
+
+### ❌ Create Title - Empty Name - OK
+# @name CreateTitleEmptyName
+POST {{Mediaspot_Api_HostAddress}}/api/titles
+Content-Type: application/json
+
+{
+  "name": "",
+  "description": "Empty name should fail",
+  "releaseDate": "2024-12-25T00:00:00Z",
+  "type": "Movie"
+}
+
+### ❌ Create Title - Invalid Type - OK
+# @name CreateTitleInvalidType
+POST {{Mediaspot_Api_HostAddress}}/api/titles
+Content-Type: application/json
+
+{
+  "name": "Invalid Type Title",
+  "description": "Testing invalid type",
+  "releaseDate": "2024-12-25T00:00:00Z",
+  "type": "InvalidType"
+}
+
+### ❌ Create Title - Future Date Beyond Limit - OK
+# @name CreateTitleFutureDate
+POST {{Mediaspot_Api_HostAddress}}/api/titles
+Content-Type: application/json
+
+{
+  "name": "Far Future Title",
+  "description": "Testing far future date",
+  "releaseDate": "2099-12-25T00:00:00Z",
+  "type": "Movie"
+}
+
+### ❌ Create Title - Invalid Date Format - OK
+# @name CreateTitleInvalidDate
+POST {{Mediaspot_Api_HostAddress}}/api/titles
+Content-Type: application/json
+
+{
+  "name": "Invalid Date Title",
+  "description": "Testing invalid date format",
+  "releaseDate": "not-a-date",
+  "type": "Movie"
+}
+
+### ✅ Get Title by ID - Success - OK
+# @name GetTitleSuccess
+GET {{Mediaspot_Api_HostAddress}}/api/titles/{{validTitleId}}
+
+### ❌ Get Title by ID - Non-existent Title - OK
+# @name GetTitleNotFound
+GET {{Mediaspot_Api_HostAddress}}/api/titles/{{nonExistentTitleId}}
+
+### ❌ Get Title by ID - Invalid GUID - OK
+# @name GetTitleInvalidGuid
+GET {{Mediaspot_Api_HostAddress}}/api/titles/{{invalidGuid}}
+
+### ✅ Get All Titles - Success - OK
+# @name GetAllTitlesSuccess
+GET {{Mediaspot_Api_HostAddress}}/api/titles
+
+### ✅ Update Title - Success - OK
+# @name UpdateTitleSuccess
+PUT {{Mediaspot_Api_HostAddress}}/api/titles/{{validTitleId}}
+Content-Type: application/json
+
+{
+  "name": "The Updated Sample Movie",
+  "description": "Updated comprehensive test movie title",
+  "releaseDate": "2024-12-31T00:00:00Z",
+  "type": "Movie"
+}
+
+### ❌ Update Title - Non-existent Title - OK
+# @name UpdateTitleNotFound
+PUT {{Mediaspot_Api_HostAddress}}/api/titles/{{nonExistentTitleId}}
+Content-Type: application/json
+
+{
+  "name": "Non-existent Update",
+  "description": "This should fail",
+  "releaseDate": "2024-12-25T00:00:00Z",
+  "type": "Movie"
+}
+
+### ❌ Update Title - Empty Name - OK
+# @name UpdateTitleEmptyName
+PUT {{Mediaspot_Api_HostAddress}}/api/titles/{{validTitleId}}
+Content-Type: application/json
+
+{
+  "name": "",
+  "description": "Empty name update should fail",
+  "releaseDate": "2024-12-25T00:00:00Z",
+  "type": "Movie"
+}
+
+# =============================================================================
+# TRANSCODE JOB ENDPOINTS
+# =============================================================================
+
+### ✅ Create Transcode Job - Success Case
+# @name CreateTranscodeJobSuccess
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+Content-Type: application/json
+
+{
+  "assetId": "{{validVideoAssetId}}",
+  "mediaFileId": "{{validMediaFileId}}",
+  "preset": "audio_"
+}
+
+### ❌ Create Transcode Job - Non-existent Asset
+# @name CreateTranscodeJobAssetNotFound
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+Content-Type: application/json
+
+{
+  "assetId": "{{nonExistentAssetId}}",
+  "mediaFileId": "{{validMediaFileId}}",
+  "preset": "Standard"
+}
+
+### ❌ Create Transcode Job - Invalid Preset for Asset Type
+# @name CreateTranscodeJobInvalidPreset
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+Content-Type: application/json
+
+{
+  "assetId": "{{validAudioAssetId}}",
+  "mediaFileId": "{{validMediaFileId}}",
+  "preset": "VideoOnlyPreset"
+}
+
+### ❌ Create Transcode Job - Empty Preset
+# @name CreateTranscodeJobEmptyPreset
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+Content-Type: application/json
+
+{
+  "assetId": "{{validVideoAssetId}}",
+  "mediaFileId": "{{validMediaFileId}}",
+  "preset": ""
+}
+
+### ❌ Create Transcode Job - Empty Media File ID
+# @name CreateTranscodeJobEmptyMediaFileId
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+Content-Type: application/json
+
+{
+  "assetId": "{{validVideoAssetId}}",
+  "mediaFileId": "00000000-0000-0000-0000-000000000000",
+  "preset": "Standard"
+}
+
+### ✅ Get Transcode Job by ID - Success
+# @name GetTranscodeJobSuccess
+GET {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{validTranscodeJobId}}
+
+### ❌ Get Transcode Job by ID - Non-existent Job
+# @name GetTranscodeJobNotFound
+GET {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{nonExistentJobId}}
+
+### ❌ Get Transcode Job by ID - Invalid GUID
+# @name GetTranscodeJobInvalidGuid
+GET {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{invalidGuid}}
+
+### ✅ Get Pending Transcode Jobs - Success
+# @name GetPendingTranscodeJobsSuccess
+GET {{Mediaspot_Api_HostAddress}}/transcode-jobs/pending
+
+### ✅ Start Transcode Job - Success
+# @name StartTranscodeJobSuccess
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{validTranscodeJobId}}/start
+
+### ❌ Start Transcode Job - Non-existent Job
+# @name StartTranscodeJobNotFound
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{nonExistentJobId}}/start
+
+### ❌ Start Transcode Job - Already Started (should fail on second attempt)
+# @name StartTranscodeJobAlreadyStarted
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{validTranscodeJobId}}/start
+
+### ✅ Complete Transcode Job - Success
+# @name CompleteTranscodeJobSuccess
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{validTranscodeJobId}}/complete
+
+### ❌ Complete Transcode Job - Non-existent Job
+# @name CompleteTranscodeJobNotFound
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{nonExistentJobId}}/complete
+
+### ❌ Complete Transcode Job - Not Started (should fail)
+# @name CompleteTranscodeJobNotStarted
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+Content-Type: application/json
+
+{
+  "assetId": "{{validVideoAssetId}}",
+  "mediaFileId": "{{validMediaFileId}}",
+  "preset": "Standard"
+}
 
 ###
+# @name CompleteJobNotStarted
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{CompleteTranscodeJobNotStarted.response.body.$.id}}/complete
+
+### ✅ Create Another Job for Fail Test
+# @name CreateTranscodeJobForFailTest
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+Content-Type: application/json
+
+{
+  "assetId": "{{validVideoAssetId}}",
+  "mediaFileId": "{{validMediaFileId}}",
+  "preset": "Standard"
+}
+
+### ✅ Start Job for Fail Test
+# @name StartJobForFailTest
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{CreateTranscodeJobForFailTest.response.body.$.id}}/start
+
+### ✅ Fail Transcode Job - Success
+# @name FailTranscodeJobSuccess
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{CreateTranscodeJobForFailTest.response.body.$.id}}/fail
+
+### ❌ Fail Transcode Job - Non-existent Job
+# @name FailTranscodeJobNotFound
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{nonExistentJobId}}/fail
+
+### ❌ Fail Transcode Job - Not Started (should fail)
+# @name FailTranscodeJobNotStarted
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+Content-Type: application/json
+
+{
+  "assetId": "{{validVideoAssetId}}",
+  "mediaFileId": "{{validMediaFileId}}",
+  "preset": "Standard"
+}
+
+###
+# @name FailJobNotStarted
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{FailTranscodeJobNotStarted.response.body.$.id}}/fail
+
+# =============================================================================
+# EDGE CASES AND INTEGRATION TESTS
+# =============================================================================
+
+### ❌ Archive Asset with Active Transcode Jobs (should fail)
+# @name ArchiveAssetWithActiveJobs
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+Content-Type: application/json
+
+{
+  "assetId": "{{validVideoAssetId}}",
+  "mediaFileId": "{{validMediaFileId}}",
+  "preset": "Standard"
+}
+
+###
+# @name StartJobForArchiveTest
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{ArchiveAssetWithActiveJobs.response.body.$.id}}/start
+
+###
+# @name ArchiveWithActiveJobsShouldFail
+POST {{Mediaspot_Api_HostAddress}}/assets/{{validVideoAssetId}}/archive
+
+# =============================================================================
+# PERFORMANCE AND LOAD TESTS
+# =============================================================================
+
+### ✅ Bulk Create Video Assets
+# @name BulkCreateVideoAssets1
+POST {{Mediaspot_Api_HostAddress}}/assets/video
+Content-Type: application/json
+
+{
+  "externalId": "BULK_VIDEO_001",
+  "title": "Bulk Video 1",
+  "description": "Bulk creation test 1",
+  "language": "en",
+  "durationInSeconds": 60.0,
+  "filePath": "/media/bulk/video1.mp4",
+  "fileSizeInBytes": 52428800,
+  "videoCodec": "H.264",
+  "resolution": "1280x720",
+  "frameRate": 30.0
+}
+
+### ✅ Bulk Create Video Assets
+# @name BulkCreateVideoAssets2
+POST {{Mediaspot_Api_HostAddress}}/assets/video
+Content-Type: application/json
+
+{
+  "externalId": "BULK_VIDEO_002",
+  "title": "Bulk Video 2",
+  "description": "Bulk creation test 2",
+  "language": "en",
+  "durationInSeconds": 90.0,
+  "filePath": "/media/bulk/video2.mp4",
+  "fileSizeInBytes": 78643200,
+  "videoCodec": "H.264",
+  "resolution": "1920x1080",
+  "frameRate": 29.97
+}
+
+### ✅ Bulk Create Audio Assets
+# @name BulkCreateAudioAssets1
+POST {{Mediaspot_Api_HostAddress}}/assets/audio
+Content-Type: application/json
+
+{
+  "externalId": "BULK_AUDIO_001",
+  "title": "Bulk Audio 1",
+  "description": "Bulk audio creation test 1",
+  "language": "en",
+  "durationInSeconds": 240.0,
+  "filePath": "/media/bulk/audio1.mp3",
+  "fileSizeInBytes": 9830400,
+  "bitrate": 320,
+  "sampleRate": 44100,
+  "channels": "stereo"
+}
+
+### ✅ Multiple Transcode Jobs for Same Asset
+# @name CreateMultipleTranscodeJobs1
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+Content-Type: application/json
+
+{
+  "assetId": "{{BulkCreateVideoAssets1.response.body.$.Id}}",
+  "mediaFileId": "{{validMediaFileId}}",
+  "preset": "Standard"
+}
+
+### ✅ Multiple Transcode Jobs for Same Asset
+# @name CreateMultipleTranscodeJobs2
+POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+Content-Type: application/json
+
+{
+  "assetId": "{{BulkCreateVideoAssets1.response.body.$.Id}}",
+  "mediaFileId": "{{validMediaFileId}}",
+  "preset": "HighQuality"
+}
+
+# =============================================================================
+# BOUNDARY VALUE TESTS
+# =============================================================================
+
+### ❌ Create Asset with Maximum String Length + 1 (should fail)
+# @name CreateAssetMaxStringLength
+POST {{Mediaspot_Api_HostAddress}}/assets/video
+Content-Type: application/json
+
+{
+  "externalId": "MAX_LENGTH_TEST_000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "title": "Maximum Length Test",
+  "description": "Testing maximum string length boundaries",
+  "language": "en",
+  "durationInSeconds": 60.0,
+  "filePath": "/media/test.mp4",
+  "fileSizeInBytes": 52428800,
+  "videoCodec": "H.264",
+  "resolution": "1280x720",
+  "frameRate": 30.0
+}
+
+### ❌ Create Asset with Zero Duration
+# @name CreateAssetZeroDuration
+POST {{Mediaspot_Api_HostAddress}}/assets/video
+Content-Type: application/json
+
+{
+  "externalId": "ZERO_DURATION_TEST",
+  "title": "Zero Duration Test",
+  "description": "Testing zero duration",
+  "language": "en",
+  "durationInSeconds": 0.0,
+  "filePath": "/media/test.mp4",
+  "fileSizeInBytes": 52428800,
+  "videoCodec": "H.264",
+  "resolution": "1280x720",
+  "frameRate": 30.0
+}
+
+### ❌ Create Asset with Maximum File Size
+# @name CreateAssetMaxFileSize
+POST {{Mediaspot_Api_HostAddress}}/assets/video
+Content-Type: application/json
+
+{
+  "externalId": "MAX_FILE_SIZE_TEST",
+  "title": "Max File Size Test",
+  "description": "Testing maximum file size",
+  "language": "en",
+  "durationInSeconds": 60.0,
+  "filePath": "/media/test.mp4",
+  "fileSizeInBytes": 9223372036854775807,
+  "videoCodec": "H.264",
+  "resolution": "1280x720",
+  "frameRate": 30.0
+}
+
+# =============================================================================
+# SECURITY TESTS
+# =============================================================================
+
+### ❌ SQL Injection Attempt in Title
+# @name SecuritySQLInjectionTitle
+POST {{Mediaspot_Api_HostAddress}}/api/titles
+Content-Type: application/json
+
+{
+  "name": "'; DROP TABLE Titles; --",
+  "description": "SQL injection attempt",
+  "releaseDate": "2024-12-25T00:00:00Z",
+  "type": "Movie"
+}
+
+### ❌ XSS Attempt in Description
+# @name SecurityXSSDescription
+POST {{Mediaspot_Api_HostAddress}}/assets/video
+Content-Type: application/json
+
+{
+  "externalId": "XSS_TEST_001",
+  "title": "XSS Test",
+  "description": "<script>alert('XSS')</script>",
+  "language": "en",
+  "durationInSeconds": 60.0,
+  "filePath": "/media/test.mp4",
+  "fileSizeInBytes": 52428800,
+  "videoCodec": "H.264",
+  "resolution": "1280x720",
+  "frameRate": 30.0
+}
+
+### ❌ Path Traversal Attempt
+# @name SecurityPathTraversal
+POST {{Mediaspot_Api_HostAddress}}/assets/{{validVideoAssetId}}/files?path=../../../../etc/passwd&durationSeconds=60.0
+Accept: application/json
+
+# =============================================================================
+# CONTENT TYPE AND ENCODING TESTS
+# =============================================================================
+
+### ❌ Wrong Content Type
+# @name WrongContentType
+POST {{Mediaspot_Api_HostAddress}}/assets/video
+Content-Type: text/plain
+
+{
+  "externalId": "WRONG_CONTENT_TYPE",
+  "title": "Wrong Content Type Test"
+}
+
+### ❌ Missing Content Type
+# @name MissingContentType
+POST {{Mediaspot_Api_HostAddress}}/assets/video
+
+{
+  "externalId": "MISSING_CONTENT_TYPE",
+  "title": "Missing Content Type Test"
+}
+
+### ✅ Unicode Characters Test
+# @name UnicodeCharactersTest
+POST {{Mediaspot_Api_HostAddress}}/api/titles
+Content-Type: application/json
+
+{
+  "name": "测试标题 🎬 émojis ñ ü",
+  "description": "Unicode test: 中文, العربية, русский, 日本語",
+  "releaseDate": "2024-12-25T00:00:00Z",
+  "type": "Movie"
+}
+
+# =============================================================================
+# END OF COMPREHENSIVE API TESTS
+# =============================================================================

@@ -4,23 +4,29 @@ using Mediaspot.Domain.Common;
 
 namespace Mediaspot.Domain.Assets;
 
-public sealed class Asset : AggregateRoot
+public abstract class Asset : AggregateRoot
 {
     private readonly List<MediaFile> _mediaFiles = [];
-
     public string ExternalId { get; private set; }
     public Metadata Metadata { get; private set; }
     public bool Archived { get; private set; }
-
+    public int Duration { get; protected set; }  // in seconds
+    public DateTime UpdatedAt { get; protected set; }
     public IReadOnlyCollection<MediaFile> MediaFiles => _mediaFiles.AsReadOnly();
-
-    private Asset() { ExternalId = string.Empty; Metadata = new("", null, null); }
+    protected Asset() { ExternalId = string.Empty; Metadata = new("", null, null); }
 
     public Asset(string externalId, Metadata metadata)
     {
         ExternalId = externalId;
         Metadata = metadata;
+        UpdatedAt = DateTime.UtcNow;
         Raise(new AssetCreated(Id));
+    }
+
+    // Constructor overload for child classes
+    protected Asset(string externalId, string title, string? description)
+        : this(externalId, new Metadata(title, description, null))
+    {
     }
 
     public MediaFile RegisterMediaFile(FilePath path, Duration duration)
@@ -38,6 +44,7 @@ public sealed class Asset : AggregateRoot
             throw new ArgumentException("Title is required", nameof(metadata));
 
         Metadata = metadata;
+        UpdatedAt = DateTime.UtcNow;
         Raise(new MetadataUpdated(Id));
     }
 
@@ -50,4 +57,8 @@ public sealed class Asset : AggregateRoot
         Archived = true;
         Raise(new AssetArchived(Id));
     }
+
+    // Abstract methods that child classes must implement
+    public abstract bool ValidateTranscodePreset(string preset);
+    public abstract bool CanTranscodeTo(string preset);
 }
