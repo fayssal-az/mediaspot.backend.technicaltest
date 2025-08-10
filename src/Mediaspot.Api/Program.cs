@@ -1,4 +1,5 @@
 using Mediaspot.Api.DTOs;
+using Mediaspot.Application;
 using Mediaspot.Application.Assets.Commands.Archive;
 using Mediaspot.Application.Assets.Commands.Create;
 using Mediaspot.Application.Assets.Commands.RegisterMediaFile;
@@ -26,6 +27,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+// Register Application layer services (including validators)
+builder.Services.AddApplication();
+
+// Register Infrastructure layer services
 builder.Services.AddInfrastructure("Mediaspot.Backend.TechnicalTest");
 
 var app = builder.Build();
@@ -45,34 +50,35 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.MapGet("/assets/{id:guid}", async (Guid id, ISender sender) =>
+app.MapGet("/assets/{id:guid}", async (Guid assetId, ISender sender) =>
     {
-        var asset = await sender.Send(new GetAssetByIdQuery(id));
-        return Results.Ok(asset);
+        var requestedAsset = await sender.Send(new GetAssetByIdQuery(assetId));
+        return Results.Ok(requestedAsset);
     })
     .WithName("GetAssetById")
     .WithOpenApi();
 
-app.MapPost("/assets", async (CreateAssetCommand cmd, ISender sender) => Results.Created("/assets", new { id = await sender.Send(cmd) }))
+app.MapPost("/assets", async (CreateAssetCommand createAssetCmd, ISender sender) =>
+    Results.Created("/assets", new { id = await sender.Send(createAssetCmd) }))
     .WithName("PostCreateAsset")
     .WithOpenApi();
 
-app.MapPost("/assets/{id:guid}/files", async (Guid id, string path, double durationSeconds, ISender sender)
-        => Results.Ok(new { mediaFileId = await sender.Send(new RegisterMediaFileCommand(id, path, durationSeconds)) }))
+app.MapPost("/assets/{id:guid}/files", async (Guid assetId, string mediaFilePath, double mediaDurationSeconds, ISender sender)
+        => Results.Ok(new { mediaFileId = await sender.Send(new RegisterMediaFileCommand(assetId, mediaFilePath, mediaDurationSeconds)) }))
     .WithName("PostRegisterMediaFile")
     .WithOpenApi();
 
-app.MapPut("/assets/{id:guid}/metadata", async (Guid id, UpdateMetadataRequest dto, ISender sender) =>
+app.MapPut("/assets/{id:guid}/metadata", async (Guid assetId, UpdateMetadataRequest metadataDto, ISender sender) =>
     {
-        await sender.Send(new UpdateMetadataCommand(id, dto.Title, dto.Description, dto.Language));
+        await sender.Send(new UpdateMetadataCommand(assetId, metadataDto.Title, metadataDto.Description, metadataDto.Language));
         return Results.NoContent();
     })
     .WithName("PutUpdateMetadata")
     .WithOpenApi();
 
-app.MapPost("/assets/{id:guid}/archive", async (Guid id, ISender sender) =>
+app.MapPost("/assets/{id:guid}/archive", async (Guid assetId, ISender sender) =>
     {
-        await sender.Send(new ArchiveAssetCommand(id));
+        await sender.Send(new ArchiveAssetCommand(assetId));
         return Results.NoContent();
     })
     .WithName("PostArchiveAsset")
