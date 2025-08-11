@@ -1,4 +1,4 @@
-namespace Mediaspot.Api.DTOs;
+namespace Mediaspot.Api.Responses;
 
 public sealed record TitleResponse(
     Guid Id,

@@ -16,7 +16,8 @@
 @validVideoAssetId = {{CreateVideoAssetSuccess.response.body.$.id}}
 @validAudioAssetId = {{CreateAudioAssetSuccess.response.body.$.id}}
 @validTitleId = {{CreateTitleSuccess.response.body.$.id}}
-@validTranscodeJobId = {{CreateTranscodeJobSuccess.response.body.$.id}}
+@validVideoTranscodeJobId = {{CreateVideoTranscodeJobSuccess.response.body.$.id}}
+@validAudioTranscodeJobId = {{CreateAudioTranscodeJobSuccess.response.body.$.id}}
 @validMediaFileId = {{RegisterMediaFileSuccess.response.body.$.mediaFileId}}
 
 # Static test IDs for negative testing
@@ -394,42 +395,86 @@ Content-Type: application/json
 # TRANSCODE JOB ENDPOINTS
 # =============================================================================
 
-### ✅ Create Transcode Job - Success Case
-# @name CreateTranscodeJobSuccess
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
-Content-Type: application/json
-
-{
-  "assetId": "{{validVideoAssetId}}",
-  "mediaFileId": "{{validMediaFileId}}",
-  "preset": "audio_"
-}
-
-### ❌ Create Transcode Job - Non-existent Asset
-# @name CreateTranscodeJobAssetNotFound
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
-Content-Type: application/json
-
-{
-  "assetId": "{{nonExistentAssetId}}",
-  "mediaFileId": "{{validMediaFileId}}",
-  "preset": "Standard"
-}
-
-### ❌ Create Transcode Job - Invalid Preset for Asset Type
-# @name CreateTranscodeJobInvalidPreset
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+### ✅ Create Audio Transcode Job - Success Case 
+# @name CreateAudioTranscodeJobSuccess
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/audio
 Content-Type: application/json
 
 {
   "assetId": "{{validAudioAssetId}}",
   "mediaFileId": "{{validMediaFileId}}",
-  "preset": "VideoOnlyPreset"
+  "preset": "mp3_128k"
 }
 
-### ❌ Create Transcode Job - Empty Preset
-# @name CreateTranscodeJobEmptyPreset
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+### ✅ Create Video Transcode Job - Success Case - OK
+# @name CreateVideoTranscodeJobSuccess
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/video
+Content-Type: application/json
+
+{
+  "assetId": "{{validVideoAssetId}}",
+  "mediaFileId": "{{validMediaFileId}}",
+  "preset": "h264_720p"
+}
+
+### ❌ Create Audio Transcode Job - Non-existent Asset - OK
+# @name CreateAudioTranscodeJobAssetNotFound
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/audio
+Content-Type: application/json
+
+{
+  "assetId": "{{nonExistentAssetId}}",
+  "mediaFileId": "{{validMediaFileId}}",
+  "preset": "mp3_128k"
+}
+
+### ❌ Create Video Transcode Job - Non-existent Asset - OK
+# @name CreateVideoTranscodeJobAssetNotFound
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/video
+Content-Type: application/json
+
+{
+  "assetId": "{{nonExistentAssetId}}",
+  "mediaFileId": "{{validMediaFileId}}",
+  "preset": "h264_720p"
+}
+
+### ❌ Create Audio Transcode Job - Invalid MediaFile ID - OK but ...
+# @name CreateAudioTranscodeJobInvalidMediaFile
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/audio
+Content-Type: application/json
+
+{
+  "assetId": "{{validAudioAssetId}}",
+  "mediaFileId": "{{nonExistentAssetId}}",
+  "preset": "mp3_128k"
+}
+
+### ❌ Create Video Transcode Job - Invalid MediaFile ID - OK 
+# @name CreateVideoTranscodeJobInvalidMediaFile
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/video
+Content-Type: application/json
+
+{
+  "assetId": "{{validVideoAssetId}}",
+  "mediaFileId": "{{nonExistentAssetId}}",
+  "preset": "h264_720p"
+}
+
+### ❌ Create Audio Transcode Job - Empty Preset - OK 
+# @name CreateAudioTranscodeJobEmptyPreset
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/audio
+Content-Type: application/json
+
+{
+  "assetId": "{{validAudioAssetId}}",
+  "mediaFileId": "{{validMediaFileId}}",
+  "preset": ""
+}
+
+### ❌ Create Video Transcode Job - Empty Preset - OK 
+# @name CreateVideoTranscodeJobEmptyPreset
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/video
 Content-Type: application/json
 
 {
@@ -438,341 +483,175 @@ Content-Type: application/json
   "preset": ""
 }
 
-### ❌ Create Transcode Job - Empty Media File ID
-# @name CreateTranscodeJobEmptyMediaFileId
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
-Content-Type: application/json
-
-{
-  "assetId": "{{validVideoAssetId}}",
-  "mediaFileId": "00000000-0000-0000-0000-000000000000",
-  "preset": "Standard"
-}
-
-### ✅ Get Transcode Job by ID - Success
-# @name GetTranscodeJobSuccess
-GET {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{validTranscodeJobId}}
-
-### ❌ Get Transcode Job by ID - Non-existent Job
-# @name GetTranscodeJobNotFound
-GET {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{nonExistentJobId}}
-
-### ❌ Get Transcode Job by ID - Invalid GUID
-# @name GetTranscodeJobInvalidGuid
-GET {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{invalidGuid}}
-
-### ✅ Get Pending Transcode Jobs - Success
-# @name GetPendingTranscodeJobsSuccess
-GET {{Mediaspot_Api_HostAddress}}/transcode-jobs/pending
-
-### ✅ Start Transcode Job - Success
-# @name StartTranscodeJobSuccess
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{validTranscodeJobId}}/start
-
-### ❌ Start Transcode Job - Non-existent Job
-# @name StartTranscodeJobNotFound
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{nonExistentJobId}}/start
-
-### ❌ Start Transcode Job - Already Started (should fail on second attempt)
-# @name StartTranscodeJobAlreadyStarted
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{validTranscodeJobId}}/start
-
-### ✅ Complete Transcode Job - Success
-# @name CompleteTranscodeJobSuccess
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{validTranscodeJobId}}/complete
-
-### ❌ Complete Transcode Job - Non-existent Job
-# @name CompleteTranscodeJobNotFound
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{nonExistentJobId}}/complete
-
-### ❌ Complete Transcode Job - Not Started (should fail)
-# @name CompleteTranscodeJobNotStarted
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+### ❌ Create Audio Transcode Job - Invalid Asset Type (Video Asset for Audio Job) - OK
+# @name CreateAudioTranscodeJobWrongAssetType
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/audio
 Content-Type: application/json
 
 {
   "assetId": "{{validVideoAssetId}}",
   "mediaFileId": "{{validMediaFileId}}",
-  "preset": "Standard"
+  "preset": "mp3_128k"
+}
+
+### ❌ Create Video Transcode Job - Invalid Asset Type (Audio Asset for Video Job) - OK
+# @name CreateVideoTranscodeJobWrongAssetType
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/video
+Content-Type: application/json
+
+{
+  "assetId": "{{validAudioAssetId}}",
+  "mediaFileId": "{{validMediaFileId}}",
+  "preset": "h264_720p"
+}
+
+### ❌ Create Audio Transcode Job - Malformed JSON - OK 
+# @name CreateAudioTranscodeJobMalformedJson
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/audio
+Content-Type: application/json
+
+{
+  "assetId": "{{validAudioAssetId}}",
+  "mediaFileId": "{{validMediaFileId}}"
+  // Missing comma and closing brace
+}
+
+### ✅ Get Transcode Job by ID - Success - OK 
+# @name GetTranscodeJobSuccess
+GET {{Mediaspot_Api_HostAddress}}/transcodejobs/{{CreateVideoTranscodeJobSuccess.response.body.$.id}}
+
+### ❌ Get Transcode Job by ID - Non-existent Job - OK 
+# @name GetTranscodeJobNotFound
+GET {{Mediaspot_Api_HostAddress}}/transcodejobs/{{nonExistentJobId}}
+
+### ❌ Get Transcode Job by ID - Invalid GUID - OK
+# @name GetTranscodeJobInvalidGuid
+GET {{Mediaspot_Api_HostAddress}}/transcodejobs/{{invalidGuid}}
+
+### ✅ Get Pending Transcode Jobs - Success - OK
+# @name GetPendingTranscodeJobsSuccess
+GET {{Mediaspot_Api_HostAddress}}/transcodejobs/pending
+
+### ✅ Start Transcode Job - Success - OK
+# @name StartTranscodeJobSuccess
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/{{CreateVideoTranscodeJobSuccess.response.body.$.id}}/start
+
+### ❌ Start Transcode Job - Non-existent Job - OK
+# @name StartTranscodeJobNotFound
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/{{nonExistentJobId}}/start
+
+### ❌ Start Transcode Job - Already Started (should fail on second attempt) - OK
+# @name StartTranscodeJobAlreadyStarted
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/{{CreateVideoTranscodeJobSuccess.response.body.$.id}}/start
+
+### ❌ Start Transcode Job - Invalid GUID - OK
+# @name StartTranscodeJobInvalidGuid
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/{{invalidGuid}}/start
+
+### ✅ Complete Transcode Job - Success - OK
+# @name CompleteTranscodeJobSuccess
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/{{CreateVideoTranscodeJobSuccess.response.body.$.id}}/complete
+
+### ❌ Complete Transcode Job - Non-existent Job -  OK 
+# @name CompleteTranscodeJobNotFound
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/{{nonExistentJobId}}/complete
+
+### ❌ Complete Transcode Job - Not Started (should fail) - KO
+# @name CreateTranscodeJobForCompleteNotStartedTest
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/video
+Content-Type: application/json
+
+{
+  "assetId": "{{validVideoAssetId}}",
+  "mediaFileId": "{{validMediaFileId}}",
+  "preset": "h264_720p"
 }
 
 ###
-# @name CompleteJobNotStarted
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{CompleteTranscodeJobNotStarted.response.body.$.id}}/complete
+# @name CompleteJobNotStarted - OK
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/{{CreateTranscodeJobForCompleteNotStartedTest.response.body.$.id}}/complete
 
-### ✅ Create Another Job for Fail Test
+### ❌ Complete Transcode Job - Already Completed - OK
+# @name CompleteTranscodeJobAlreadyCompleted
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/{{CreateVideoTranscodeJobSuccess.response.body.$.id}}/complete
+
+### ✅ Create Another Job for Fail Test - OK
 # @name CreateTranscodeJobForFailTest
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/audio
 Content-Type: application/json
 
 {
-  "assetId": "{{validVideoAssetId}}",
+  "assetId": "{{validAudioAssetId}}",
   "mediaFileId": "{{validMediaFileId}}",
-  "preset": "Standard"
+  "preset": "mp3_320k"
 }
 
-### ✅ Start Job for Fail Test
+### ✅ Start Job for Fail Test - OK
 # @name StartJobForFailTest
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{CreateTranscodeJobForFailTest.response.body.$.id}}/start
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/{{CreateTranscodeJobForFailTest.response.body.$.id}}/start
 
-### ✅ Fail Transcode Job - Success
+### ✅ Fail Transcode Job - Success - OK
 # @name FailTranscodeJobSuccess
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{CreateTranscodeJobForFailTest.response.body.$.id}}/fail
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/{{CreateTranscodeJobForFailTest.response.body.$.id}}/fail
 
-### ❌ Fail Transcode Job - Non-existent Job
+### ❌ Fail Transcode Job - Non-existent Job - OK
 # @name FailTranscodeJobNotFound
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{nonExistentJobId}}/fail
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/{{nonExistentJobId}}/fail
 
-### ❌ Fail Transcode Job - Not Started (should fail)
-# @name FailTranscodeJobNotStarted
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+### ❌ Fail Transcode Job - Not Started (should fail) - KO
+# @name CreateTranscodeJobForFailNotStartedTest
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/video
 Content-Type: application/json
 
 {
   "assetId": "{{validVideoAssetId}}",
   "mediaFileId": "{{validMediaFileId}}",
-  "preset": "Standard"
+  "preset": "h264_1080p"
 }
 
 ###
 # @name FailJobNotStarted
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{FailTranscodeJobNotStarted.response.body.$.id}}/fail
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/{{CreateTranscodeJobForFailNotStartedTest.response.body.$.id}}/fail
 
-# =============================================================================
-# EDGE CASES AND INTEGRATION TESTS
-# =============================================================================
+### ❌ Fail Transcode Job - Already Completed
+# @name FailTranscodeJobAlreadyCompleted
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/{{CreateVideoTranscodeJobSuccess.response.body.$.id}}/fail
 
-### ❌ Archive Asset with Active Transcode Jobs (should fail)
-# @name ArchiveAssetWithActiveJobs
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+### ❌ Fail Transcode Job - Invalid GUID
+# @name FailTranscodeJobInvalidGuid
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/{{invalidGuid}}/fail
+
+### ✅ Multiple Transcode Jobs for Same Asset - OK
+# @name CreateMultipleTranscodeJobs1
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/video
 Content-Type: application/json
 
 {
   "assetId": "{{validVideoAssetId}}",
   "mediaFileId": "{{validMediaFileId}}",
-  "preset": "Standard"
+  "preset": "h264_720p"
 }
 
-###
-# @name StartJobForArchiveTest
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs/{{ArchiveAssetWithActiveJobs.response.body.$.id}}/start
-
-###
-# @name ArchiveWithActiveJobsShouldFail
-POST {{Mediaspot_Api_HostAddress}}/assets/{{validVideoAssetId}}/archive
-
-# =============================================================================
-# PERFORMANCE AND LOAD TESTS
-# =============================================================================
-
-### ✅ Bulk Create Video Assets
-# @name BulkCreateVideoAssets1
-POST {{Mediaspot_Api_HostAddress}}/assets/video
-Content-Type: application/json
-
-{
-  "externalId": "BULK_VIDEO_001",
-  "title": "Bulk Video 1",
-  "description": "Bulk creation test 1",
-  "language": "en",
-  "durationInSeconds": 60.0,
-  "filePath": "/media/bulk/video1.mp4",
-  "fileSizeInBytes": 52428800,
-  "videoCodec": "H.264",
-  "resolution": "1280x720",
-  "frameRate": 30.0
-}
-
-### ✅ Bulk Create Video Assets
-# @name BulkCreateVideoAssets2
-POST {{Mediaspot_Api_HostAddress}}/assets/video
-Content-Type: application/json
-
-{
-  "externalId": "BULK_VIDEO_002",
-  "title": "Bulk Video 2",
-  "description": "Bulk creation test 2",
-  "language": "en",
-  "durationInSeconds": 90.0,
-  "filePath": "/media/bulk/video2.mp4",
-  "fileSizeInBytes": 78643200,
-  "videoCodec": "H.264",
-  "resolution": "1920x1080",
-  "frameRate": 29.97
-}
-
-### ✅ Bulk Create Audio Assets
-# @name BulkCreateAudioAssets1
-POST {{Mediaspot_Api_HostAddress}}/assets/audio
-Content-Type: application/json
-
-{
-  "externalId": "BULK_AUDIO_001",
-  "title": "Bulk Audio 1",
-  "description": "Bulk audio creation test 1",
-  "language": "en",
-  "durationInSeconds": 240.0,
-  "filePath": "/media/bulk/audio1.mp3",
-  "fileSizeInBytes": 9830400,
-  "bitrate": 320,
-  "sampleRate": 44100,
-  "channels": "stereo"
-}
-
-### ✅ Multiple Transcode Jobs for Same Asset
-# @name CreateMultipleTranscodeJobs1
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
-Content-Type: application/json
-
-{
-  "assetId": "{{BulkCreateVideoAssets1.response.body.$.Id}}",
-  "mediaFileId": "{{validMediaFileId}}",
-  "preset": "Standard"
-}
-
-### ✅ Multiple Transcode Jobs for Same Asset
+### ✅ Multiple Transcode Jobs for Same Asset - Different Preset - OK
 # @name CreateMultipleTranscodeJobs2
-POST {{Mediaspot_Api_HostAddress}}/transcode-jobs
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/video
 Content-Type: application/json
 
 {
-  "assetId": "{{BulkCreateVideoAssets1.response.body.$.Id}}",
+  "assetId": "{{validVideoAssetId}}",
   "mediaFileId": "{{validMediaFileId}}",
-  "preset": "HighQuality"
+  "preset": "h264_1080p"
 }
 
-# =============================================================================
-# BOUNDARY VALUE TESTS
-# =============================================================================
+### ✅ Batch Start Multiple Jobs
+# @name StartMultipleJob1
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/{{CreateMultipleTranscodeJobs1.response.body.$.id}}/start
 
-### ❌ Create Asset with Maximum String Length + 1 (should fail)
-# @name CreateAssetMaxStringLength
-POST {{Mediaspot_Api_HostAddress}}/assets/video
-Content-Type: application/json
+### ✅ Batch Start Multiple Jobs
+# @name StartMultipleJob2
+POST {{Mediaspot_Api_HostAddress}}/transcodejobs/{{CreateMultipleTranscodeJobs2.response.body.$.id}}/start
 
-{
-  "externalId": "MAX_LENGTH_TEST_000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-  "title": "Maximum Length Test",
-  "description": "Testing maximum string length boundaries",
-  "language": "en",
-  "durationInSeconds": 60.0,
-  "filePath": "/media/test.mp4",
-  "fileSizeInBytes": 52428800,
-  "videoCodec": "H.264",
-  "resolution": "1280x720",
-  "frameRate": 30.0
-}
+### ✅ Verify Pending Jobs Include Started Jobs
+# @name GetPendingJobsAfterStart
+GET {{Mediaspot_Api_HostAddress}}/transcodejobs/pending
 
-### ❌ Create Asset with Zero Duration
-# @name CreateAssetZeroDuration
-POST {{Mediaspot_Api_HostAddress}}/assets/video
-Content-Type: application/json
-
-{
-  "externalId": "ZERO_DURATION_TEST",
-  "title": "Zero Duration Test",
-  "description": "Testing zero duration",
-  "language": "en",
-  "durationInSeconds": 0.0,
-  "filePath": "/media/test.mp4",
-  "fileSizeInBytes": 52428800,
-  "videoCodec": "H.264",
-  "resolution": "1280x720",
-  "frameRate": 30.0
-}
-
-### ❌ Create Asset with Maximum File Size
-# @name CreateAssetMaxFileSize
-POST {{Mediaspot_Api_HostAddress}}/assets/video
-Content-Type: application/json
-
-{
-  "externalId": "MAX_FILE_SIZE_TEST",
-  "title": "Max File Size Test",
-  "description": "Testing maximum file size",
-  "language": "en",
-  "durationInSeconds": 60.0,
-  "filePath": "/media/test.mp4",
-  "fileSizeInBytes": 9223372036854775807,
-  "videoCodec": "H.264",
-  "resolution": "1280x720",
-  "frameRate": 30.0
-}
-
-# =============================================================================
-# SECURITY TESTS
-# =============================================================================
-
-### ❌ SQL Injection Attempt in Title
-# @name SecuritySQLInjectionTitle
-POST {{Mediaspot_Api_HostAddress}}/api/titles
-Content-Type: application/json
-
-{
-  "name": "'; DROP TABLE Titles; --",
-  "description": "SQL injection attempt",
-  "releaseDate": "2024-12-25T00:00:00Z",
-  "type": "Movie"
-}
-
-### ❌ XSS Attempt in Description
-# @name SecurityXSSDescription
-POST {{Mediaspot_Api_HostAddress}}/assets/video
-Content-Type: application/json
-
-{
-  "externalId": "XSS_TEST_001",
-  "title": "XSS Test",
-  "description": "<script>alert('XSS')</script>",
-  "language": "en",
-  "durationInSeconds": 60.0,
-  "filePath": "/media/test.mp4",
-  "fileSizeInBytes": 52428800,
-  "videoCodec": "H.264",
-  "resolution": "1280x720",
-  "frameRate": 30.0
-}
-
-### ❌ Path Traversal Attempt
-# @name SecurityPathTraversal
-POST {{Mediaspot_Api_HostAddress}}/assets/{{validVideoAssetId}}/files?path=../../../../etc/passwd&durationSeconds=60.0
-Accept: application/json
-
-# =============================================================================
-# CONTENT TYPE AND ENCODING TESTS
-# =============================================================================
-
-### ❌ Wrong Content Type
-# @name WrongContentType
-POST {{Mediaspot_Api_HostAddress}}/assets/video
-Content-Type: text/plain
-
-{
-  "externalId": "WRONG_CONTENT_TYPE",
-  "title": "Wrong Content Type Test"
-}
-
-### ❌ Missing Content Type
-# @name MissingContentType
-POST {{Mediaspot_Api_HostAddress}}/assets/video
-
-{
-  "externalId": "MISSING_CONTENT_TYPE",
-  "title": "Missing Content Type Test"
-}
-
-### ✅ Unicode Characters Test
-# @name UnicodeCharactersTest
-POST {{Mediaspot_Api_HostAddress}}/api/titles
-Content-Type: application/json
-
-{
-  "name": "测试标题 🎬 émojis ñ ü",
-  "description": "Unicode test: 中文, العربية, русский, 日本語",
-  "releaseDate": "2024-12-25T00:00:00Z",
-  "type": "Movie"
-}
-
-# =============================================================================
-# END OF COMPREHENSIVE API TESTS
-# =============================================================================

@@ -1,7 +1,7 @@
 using Mediaspot.Api.DTOs;
+using Mediaspot.Api.Responses;
 using Mediaspot.Application;
 using Mediaspot.Application.Assets.Commands.Archive;
-using Mediaspot.Application.Assets.Commands.Create;
 using Mediaspot.Application.Assets.Commands.CreateAudio;
 using Mediaspot.Application.Assets.Commands.CreateVideo;
 using Mediaspot.Application.Assets.Commands.RegisterMediaFile;
@@ -13,6 +13,8 @@ using Mediaspot.Application.Queries.GetTitle;
 using Mediaspot.Application.Queries.GetTitles;
 using Mediaspot.Application.TranscodeJobs.Commands.Complete;
 using Mediaspot.Application.TranscodeJobs.Commands.Create;
+using Mediaspot.Application.TranscodeJobs.Commands.CreateAudio;
+using Mediaspot.Application.TranscodeJobs.Commands.CreateVideo;
 using Mediaspot.Application.TranscodeJobs.Commands.Fail;
 using Mediaspot.Application.TranscodeJobs.Commands.Start;
 using Mediaspot.Application.TranscodeJobs.Queries.GetById;
@@ -233,13 +235,62 @@ app.MapGet("api/titles", async (ISender sender) =>
 .WithOpenApi();
 
 // Transcode Job endpoints
-app.MapPost("/transcode-jobs", async (CreateTranscodeJobCommand cmd, ISender sender) =>
-    Results.Created("/transcode-jobs", new { id = await sender.Send(cmd) }))
-    .WithName("CreateTranscodeJob")
-    .WithTags("TranscodeJobs")
-    .WithOpenApi();
 
-app.MapGet("/transcode-jobs/{id:guid}", async (Guid id, ISender sender) =>
+app.MapPost("/transcodejobs/audio", async (CreateAudioTranscodeJobRequest request, ISender sender) =>
+{
+    try
+    {
+        var command = new CreateAudioTranscodeJobCommand(
+            request.AssetId,
+            request.MediaFileId,
+            request.Preset
+        );
+
+        var jobId = await sender.Send(command);
+        return Results.Created($"/transcodejobs/{jobId}", new { id = jobId });
+    }
+    catch (KeyNotFoundException ex)
+    {
+        return Results.NotFound(new { Error = ex.Message });
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { Error = ex.Message });
+    }
+})
+.WithName("CreateAudioTranscodeJob")
+.WithTags("TranscodeJobs")
+.WithSummary("Create a new audio transcode job")
+.WithOpenApi();
+
+app.MapPost("/transcodejobs/video", async (CreateVideoTranscodeJobRequest request, ISender sender) =>
+{
+    try
+    {
+        var command = new CreateVideoTranscodeJobCommand(
+            request.AssetId,
+            request.MediaFileId,
+            request.Preset
+        );
+
+        var jobId = await sender.Send(command);
+        return Results.Created($"/transcodejobs/{jobId}", new { id = jobId });
+    }
+    catch (KeyNotFoundException ex)
+    {
+        return Results.NotFound(new { Error = ex.Message });
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { Error = ex.Message });
+    }
+})
+.WithName("CreateVideoTranscodeJob")
+.WithTags("TranscodeJobs")
+.WithSummary("Create a new video transcode job")
+.WithOpenApi();
+
+app.MapGet("/transcodejobs/{id:guid}", async (Guid id, ISender sender) =>
     {
         var transcodeJob = await sender.Send(new GetTranscodeJobByIdQuery(id));
         return transcodeJob is not null ? Results.Ok(transcodeJob) : Results.NotFound();
@@ -248,7 +299,7 @@ app.MapGet("/transcode-jobs/{id:guid}", async (Guid id, ISender sender) =>
     .WithTags("TranscodeJobs")
     .WithOpenApi();
 
-app.MapGet("/transcode-jobs/pending", async (ISender sender) =>
+app.MapGet("/transcodejobs/pending", async (ISender sender) =>
     {
         var pendingJobs = await sender.Send(new GetPendingTranscodeJobsQuery());
         return Results.Ok(pendingJobs);
@@ -257,7 +308,7 @@ app.MapGet("/transcode-jobs/pending", async (ISender sender) =>
     .WithTags("TranscodeJobs")
     .WithOpenApi();
 
-app.MapPost("/transcode-jobs/{id:guid}/start", async (Guid id, ISender sender) =>
+app.MapPost("/transcodejobs/{id:guid}/start", async (Guid id, ISender sender) =>
     {
         await sender.Send(new StartTranscodeJobCommand(id));
         return Results.NoContent();
@@ -266,7 +317,7 @@ app.MapPost("/transcode-jobs/{id:guid}/start", async (Guid id, ISender sender) =
     .WithTags("TranscodeJobs")
     .WithOpenApi();
 
-app.MapPost("/transcode-jobs/{id:guid}/complete", async (Guid id, ISender sender) =>
+app.MapPost("/transcodejobs/{id:guid}/complete", async (Guid id, ISender sender) =>
     {
         await sender.Send(new CompleteTranscodeJobCommand(id));
         return Results.NoContent();
@@ -275,7 +326,7 @@ app.MapPost("/transcode-jobs/{id:guid}/complete", async (Guid id, ISender sender
     .WithTags("TranscodeJobs")
     .WithOpenApi();
 
-app.MapPost("/transcode-jobs/{id:guid}/fail", async (Guid id, ISender sender) =>
+app.MapPost("/transcodejobs/{id:guid}/fail", async (Guid id, ISender sender) =>
     {
         await sender.Send(new FailTranscodeJobCommand(id));
         return Results.NoContent();
@@ -284,4 +335,5 @@ app.MapPost("/transcode-jobs/{id:guid}/fail", async (Guid id, ISender sender) =>
     .WithTags("TranscodeJobs")
     .WithOpenApi();
 
+app.Run();
 app.Run();
