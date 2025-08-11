@@ -11,17 +11,18 @@ public class AssetTests
     public void Constructor_Should_Set_Properties_And_Raise_AssetCreated()
     {
         var metadata = new Metadata("title", "desc", "en");
-        var asset = new Asset("ext-1", metadata);
+        var asset = new AudioAsset("ext-1", "title", "desc", 120, 320, 44100, "stereo");
 
         asset.ExternalId.ShouldBe("ext-1");
-        asset.Metadata.ShouldBe(metadata);
+        asset.Metadata.Title.ShouldBe("title");
+        asset.Metadata.Description.ShouldBe("desc");
         asset.DomainEvents.OfType<AssetCreated>().Any(ac => ac.AssetId == asset.Id).ShouldBeTrue();
     }
 
     [Fact]
     public void RegisterMediaFile_Should_Add_File_And_Raise_Event()
     {
-        var asset = new Asset("ext-2", new Metadata("t", null, null));
+        var asset = new VideoAsset("ext-2", "Test Video", "Test Description", 90, "1920x1080", 30.0m, "H.264");
         var path = new FilePath("/file.mp4");
         var duration = Duration.FromSeconds(10);
 
@@ -34,7 +35,7 @@ public class AssetTests
     [Fact]
     public void UpdateMetadata_Should_Set_Metadata_And_Raise_Event()
     {
-        var asset = new Asset("ext-3", new Metadata("t", null, null));
+        var asset = new AudioAsset("ext-3", "Test Audio", "Test Description", 120, 320, 44100, "stereo");
         var newMeta = new Metadata("new", "d", "fr");
 
         asset.UpdateMetadata(newMeta);
@@ -46,7 +47,7 @@ public class AssetTests
     [Fact]
     public void UpdateMetadata_Should_Throw_If_Title_Empty()
     {
-        var asset = new Asset("ext-4", new Metadata("t", null, null));
+        var asset = new VideoAsset("ext-4", "Test Video", "Test Description", 90, "1280x720", 24.0m, "H.264");
         var invalid = new Metadata("", null, null);
 
         Should.Throw<ArgumentException>(() => asset.UpdateMetadata(invalid));
@@ -55,7 +56,7 @@ public class AssetTests
     [Fact]
     public void Archive_Should_Set_Archived_And_Raise_Event()
     {
-        var asset = new Asset("ext-5", new Metadata("t", null, null));
+        var asset = new AudioAsset("ext-5", "Test Audio", "Test Description", 120, 256, 44100, "mono");
         asset.Archive(_ => false);
 
         asset.Archived.ShouldBeTrue();
@@ -65,14 +66,14 @@ public class AssetTests
     [Fact]
     public void Archive_Should_Throw_If_ActiveJobs()
     {
-        var asset = new Asset("ext-6", new Metadata("t", null, null));
+        var asset = new VideoAsset("ext-6", "Test Video", "Test Description", 60, "1920x1080", 29.97m, "H.265");
         Should.Throw<InvalidOperationException>(() => asset.Archive(_ => true));
     }
 
     [Fact]
     public void Archive_Should_Be_Idempotent()
     {
-        var asset = new Asset("ext-7", new Metadata("t", null, null));
+        var asset = new AudioAsset("ext-7", "Test Audio", "Test Description", 180, 192, 48000, "5.1");
         asset.Archive(_ => false);
         asset.Archive(_ => false);
         asset.Archived.ShouldBeTrue();

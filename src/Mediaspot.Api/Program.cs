@@ -12,7 +12,6 @@ using Mediaspot.Application.Commands.UpdateTitle;
 using Mediaspot.Application.Queries.GetTitle;
 using Mediaspot.Application.Queries.GetTitles;
 using Mediaspot.Application.TranscodeJobs.Commands.Complete;
-using Mediaspot.Application.TranscodeJobs.Commands.Create;
 using Mediaspot.Application.TranscodeJobs.Commands.CreateAudio;
 using Mediaspot.Application.TranscodeJobs.Commands.CreateVideo;
 using Mediaspot.Application.TranscodeJobs.Commands.Fail;

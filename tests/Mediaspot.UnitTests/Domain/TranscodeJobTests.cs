@@ -13,14 +13,16 @@ public class TranscodeJobTests
         var assetId = Guid.NewGuid();
         var mediaFileId = Guid.NewGuid();
         const string preset = "Standard";
+        const AssetType assetType = AssetType.Video;
 
         // Act
-        var transcodeJob = new TranscodeJob(assetId, mediaFileId, preset);
+        var transcodeJob = new TranscodeJob(assetId, mediaFileId, preset, assetType);
 
         // Assert
         transcodeJob.AssetId.ShouldBe(assetId);
         transcodeJob.MediaFileId.ShouldBe(mediaFileId);
         transcodeJob.Preset.ShouldBe(preset);
+        transcodeJob.AssetType.ShouldBe(assetType);
         transcodeJob.Status.ShouldBe(TranscodeStatus.Pending);
         transcodeJob.CreatedAt.ShouldBeInRange(DateTime.UtcNow.AddSeconds(-1), DateTime.UtcNow.AddSeconds(1));
         transcodeJob.UpdatedAt.ShouldBeInRange(DateTime.UtcNow.AddSeconds(-1), DateTime.UtcNow.AddSeconds(1));
@@ -38,7 +40,7 @@ public class TranscodeJobTests
         var mediaFileId = mediaFileIdStr == "mediaFileId" ? Guid.NewGuid() : Guid.Empty;
 
         // Act & Assert
-        var ex = Should.Throw<ArgumentException>(() => new TranscodeJob(assetId, mediaFileId, preset));
+        var ex = Should.Throw<ArgumentException>(() => new TranscodeJob(assetId, mediaFileId, preset, AssetType.Audio));
         ex.ParamName.ShouldBe(expectedParamName);
     }
 
@@ -46,7 +48,7 @@ public class TranscodeJobTests
     public void StartTranscoding_Should_Change_Status_To_Running_And_Raise_Event()
     {
         // Arrange
-        var transcodeJob = new TranscodeJob(Guid.NewGuid(), Guid.NewGuid(), "Standard");
+        var transcodeJob = new TranscodeJob(Guid.NewGuid(), Guid.NewGuid(), "Standard", AssetType.Video);
         var initialUpdatedAt = transcodeJob.UpdatedAt;
 
         // Act
@@ -68,13 +70,13 @@ public class TranscodeJobTests
     public void StartTranscoding_Should_Throw_InvalidOperationException_When_Not_Pending(TranscodeStatus currentStatus)
     {
         // Arrange
-        var transcodeJob = new TranscodeJob(Guid.NewGuid(), Guid.NewGuid(), "Standard");
+        var transcodeJob = new TranscodeJob(Guid.NewGuid(), Guid.NewGuid(), "Standard", AssetType.Audio);
         if (currentStatus == TranscodeStatus.Failed)
         {
             transcodeJob.StartTranscoding();
             transcodeJob.FailTranscoding();
             Should.Throw<InvalidOperationException>(() => transcodeJob.StartTranscoding());
-            
+
         }
         else if (currentStatus == TranscodeStatus.Running)
         {
@@ -94,7 +96,7 @@ public class TranscodeJobTests
     public void CompleteTranscoding_Should_Change_Status_To_Succeeded_And_Raise_Event()
     {
         // Arrange
-        var transcodeJob = new TranscodeJob(Guid.NewGuid(), Guid.NewGuid(), "Standard");
+        var transcodeJob = new TranscodeJob(Guid.NewGuid(), Guid.NewGuid(), "Standard", AssetType.Video);
         transcodeJob.StartTranscoding();
         transcodeJob.ClearDomainEvents(); // Clear the started event
         var initialUpdatedAt = transcodeJob.UpdatedAt;
@@ -111,14 +113,11 @@ public class TranscodeJobTests
         domainEvents.First().ShouldBeOfType<TranscodeJobCompleted>();
     }
 
-    [Theory]
-    [InlineData(TranscodeStatus.Pending)]
-    [InlineData(TranscodeStatus.Succeeded)]
-    [InlineData(TranscodeStatus.Failed)]
-    public void CompleteTranscoding_Should_Throw_InvalidOperationException_When_Not_Running(TranscodeStatus currentStatus)
+    [Fact]
+    public void CompleteTranscoding_Should_Throw_InvalidOperationException_When_Not_Running()
     {
         // Arrange
-        var transcodeJob = new TranscodeJob(Guid.NewGuid(), Guid.NewGuid(), "Standard");
+        var transcodeJob = new TranscodeJob(Guid.NewGuid(), Guid.NewGuid(), "Standard", AssetType.Audio);
 
         // Act & Assert
         Should.Throw<InvalidOperationException>(() => transcodeJob.CompleteTranscoding());
@@ -128,7 +127,7 @@ public class TranscodeJobTests
     public void FailTranscoding_Should_Change_Status_To_Failed_And_Raise_Event()
     {
         // Arrange
-        var transcodeJob = new TranscodeJob(Guid.NewGuid(), Guid.NewGuid(), "Standard");
+        var transcodeJob = new TranscodeJob(Guid.NewGuid(), Guid.NewGuid(), "Standard", AssetType.Video);
         transcodeJob.StartTranscoding();
         transcodeJob.ClearDomainEvents(); // Clear the started event
         var initialUpdatedAt = transcodeJob.UpdatedAt;
@@ -145,16 +144,51 @@ public class TranscodeJobTests
         domainEvents.First().ShouldBeOfType<TranscodeJobFailed>();
     }
 
-    [Theory]
-    [InlineData(TranscodeStatus.Pending)]
-    [InlineData(TranscodeStatus.Succeeded)]
-    [InlineData(TranscodeStatus.Failed)]
-    public void FailTranscoding_Should_Throw_InvalidOperationException_When_Not_Running(TranscodeStatus currentStatus)
+    [Fact]
+    public void FailTranscoding_Should_Throw_InvalidOperationException_When_Not_Running()
     {
         // Arrange
-        var transcodeJob = new TranscodeJob(Guid.NewGuid(), Guid.NewGuid(), "Standard");
+        var transcodeJob = new TranscodeJob(Guid.NewGuid(), Guid.NewGuid(), "Standard", AssetType.Audio);
 
         // Act & Assert
         Should.Throw<InvalidOperationException>(() => transcodeJob.FailTranscoding());
+    }
+
+    [Fact]
+    public void IsAudioTranscode_Should_Return_True_For_Audio_AssetType()
+    {
+        // Arrange & Act
+        var transcodeJob = new TranscodeJob(Guid.NewGuid(), Guid.NewGuid(), "Standard", AssetType.Audio);
+
+        // Assert
+        transcodeJob.IsAudioTranscode().ShouldBeTrue();
+        transcodeJob.IsVideoTranscode().ShouldBeFalse();
+    }
+
+    [Fact]
+    public void IsVideoTranscode_Should_Return_True_For_Video_AssetType()
+    {
+        // Arrange & Act
+        var transcodeJob = new TranscodeJob(Guid.NewGuid(), Guid.NewGuid(), "Standard", AssetType.Video);
+
+        // Assert
+        transcodeJob.IsVideoTranscode().ShouldBeTrue();
+        transcodeJob.IsAudioTranscode().ShouldBeFalse();
+    }
+
+    [Fact]
+    public void FailTranscoding_Should_Set_ErrorMessage()
+    {
+        // Arrange
+        var transcodeJob = new TranscodeJob(Guid.NewGuid(), Guid.NewGuid(), "Standard", AssetType.Video);
+        transcodeJob.StartTranscoding();
+        const string errorMessage = "Custom error message";
+
+        // Act
+        transcodeJob.FailTranscoding(errorMessage);
+
+        // Assert
+        transcodeJob.Status.ShouldBe(TranscodeStatus.Failed);
+        transcodeJob.ErrorMessage.ShouldBe(errorMessage);
     }
 }

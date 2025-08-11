@@ -12,7 +12,7 @@ public class UpdateMetadataHandlerTests
     [Fact]
     public async Task Handle_Should_Update_Metadata_And_Save()
     {
-        var asset = new Asset("ext", new Metadata("t", null, null));
+        var asset = new VideoAsset("ext", "Test Video", "Test Description", 90, "1920x1080", 30.0m, "H.264");
         var repo = new Mock<IAssetRepository>();
         var uow = new Mock<IUnitOfWork>();
         repo.Setup(r => r.GetAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(asset);

@@ -1,7 +1,6 @@
 using Mediaspot.Application.Assets.Commands.Archive;
 using Mediaspot.Application.Common;
 using Mediaspot.Domain.Assets;
-using Mediaspot.Domain.Assets.ValueObjects;
 using Moq;
 using Shouldly;
 
@@ -12,7 +11,7 @@ public class ArchiveAssetHandlerTests
     [Fact]
     public async Task Handle_Should_Archive_Asset_And_Save()
     {
-        var asset = new Asset("ext", new Metadata("t", null, null));
+        var asset = new AudioAsset("ext", "Test Audio", "Test Description", 120, 320, 44100, "stereo");
         var repo = new Mock<IAssetRepository>();
         var jobs = new Mock<ITranscodeJobRepository>();
         var uow = new Mock<IUnitOfWork>();
@@ -44,7 +43,7 @@ public class ArchiveAssetHandlerTests
     [Fact]
     public async Task Handle_Should_Throw_If_ActiveJobs()
     {
-        var asset = new Asset("ext", new Metadata("t", null, null));
+        var asset = new VideoAsset("ext", "Test Video", "Test Description", 90, "1920x1080", 30.0m, "H.264");
         var repo = new Mock<IAssetRepository>();
         var jobs = new Mock<ITranscodeJobRepository>();
         var uow = new Mock<IUnitOfWork>();
