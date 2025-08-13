@@ -13,10 +13,10 @@ public sealed class ValidationBehaviour<TRequest, TResponse> : IPipelineBehavior
         _validators = assetValidators;
     }
 
-    public async Task<TResponse> Handle(TRequest assetRequest, RequestHandlerDelegate<TResponse> nextAssetHandler, CancellationToken cancellationToken)
+    public async Task<TResponse> Handle(TRequest assetRequest, RequestHandlerDelegate<TResponse> nextHandler, CancellationToken cancellationToken)
     {
         if (!_validators.Any())
-            return await nextAssetHandler();
+            return await nextHandler();
 
         var validationContext = new ValidationContext<TRequest>(assetRequest);
 
@@ -32,6 +32,6 @@ public sealed class ValidationBehaviour<TRequest, TResponse> : IPipelineBehavior
         if (validationFailures.Count != 0)
             throw new ValidationException(validationFailures);
 
-        return await nextAssetHandler();
+        return await nextHandler();
     }
 }
